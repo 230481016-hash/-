@@ -106,6 +106,8 @@ details summary{cursor:pointer;font-weight:600}
       <div class="row">
         <label class="chk"><input type="checkbox" id="timed" checked> Сұрақтар видеомен бірге шықсын</label>
         <label class="chk"><input type="checkbox" id="autopause"> Сұрақ шыққанда кідірту</label>
+        <label class="chk">Сұрақ жауаптан ерте шықсын: <input type="number" id="early" value="10" min="0" max="60" step="1" style="width:64px"> сек</label>
+        <label class="chk">Уақыт жылжуы: <input type="number" id="off" value="0" min="-30" max="30" step="0.5" style="width:64px"> сек</label>
       </div>
     </div>
     <div id="qs"></div>
@@ -194,14 +196,14 @@ function render(){
     box.appendChild(d);
   });
   box.oninput = e=>{ const m=e.target.name&&e.target.name.match(/^r(\d+)$/); if(m){ ans[m[1]] = e.target.value.trim(); paintTicks(); } };
-  box.onclick = e=>{ const b=e.target.closest('[data-seek]'); if(b&&ctl) ctl.seek(Q[b.dataset.seek].t-12); };
+  box.onclick = e=>{ const b=e.target.closest('[data-seek]'); if(b&&ctl) ctl.seek(Q[b.dataset.seek].t-12-(+$('off').value||0)); };
   $('actions').hidden=false; applyTimed(true); drawBar();
 }
 
 function applyTimed(first){
-  const timed = $('timed').checked, cur = ctl?ctl.time():0;
+  const timed = $('timed').checked, off=+$('off').value||0, early=+$('early').value||0, cur = ctl?ctl.time()+off:0;
   Q.forEach((q,i)=>{
-    const el=$('q'+i); const show = !timed || checked || cur>=q.t-1;
+    const el=$('q'+i); const show = !timed || checked || revealed.has(i) || cur>=q.t-early;
     el.classList.toggle('locked', !show);
     if(show && !revealed.has(i)){ revealed.add(i); if(!first && timed && !checked && $('autopause').checked && ctl) ctl.pause(); }
   });
@@ -239,6 +241,7 @@ $('file').onchange = e=>{ if(e.target.files[0]) setFile(e.target.files[0]); };
 $('check').onclick = check;
 $('reset').onclick = ()=>{ if(parse()) render(); };
 $('timed').onchange = ()=>applyTimed(true);
+$('early').onchange = $('off').onchange = ()=>{ curCue=-2; applyTimed(true); };
 $('copyPrompt').onclick = async ()=>{ try{ await navigator.clipboard.writeText(PROMPT); $('err').style.color='var(--ok)'; $('err').textContent='Көшірілді. Claude-қа жапсырып, соңына транскриптті қос.'; }catch(e){ $('err').textContent='Көшіру мүмкін болмады'; } };
 
 setInterval(()=>{
@@ -278,7 +281,7 @@ function renderSub(i){
 }
 function updateSub(){
   if(!cues.length||!ctl) return;
-  const t=ctl.time(); let i=-1;
+  const t=ctl.time()+(+$('off').value||0); let i=-1;
   for(let k=0;k<cues.length;k++){ if(cues[k].t<=t) i=k; else break; }
   if(i!==curCue) renderSub(i);
 }
