@@ -75,6 +75,7 @@ details summary{cursor:pointer;font-weight:600}
       <label class="chk" style="margin-top:6px"><input type="checkbox" id="showsub" checked> Субтитрді көрсету</label>
       <div class="sub" id="sub"><span class="hint">Субтитр жоқ. Төмендегі «Субтитр» бөліміне уақыт белгілі мәтінді қой.</span></div>
       <div class="pop" id="pop" hidden></div>
+      <div class="msg" id="syncWarn" hidden></div>
     </div>
     <div class="card">
       <div class="row">
@@ -247,6 +248,7 @@ $('copyPrompt').onclick = async ()=>{ try{ await navigator.clipboard.writeText(P
 setInterval(()=>{
   if(!ctl) return;
   const d=ctl.dur&&ctl.dur(); if(d) $('fill').style.width=(ctl.time()/d*100)+'%';
+  checkCover();
   updateSub();
   if(Q.length && !checked) applyTimed(false);
 },400);
@@ -270,7 +272,7 @@ function parseSubs(txt){
 }
 function loadSubs(){
   const v=$('subs').value; try{ localStorage.setItem('ielts-subs', v); }catch(e){}
-  cues = parseSubs(v); curCue = -2;
+  cues = parseSubs(v); curCue = -2; warned=false; $('syncWarn').hidden=true;
   if(!cues.length) $('sub').innerHTML='<span class="hint">Субтитр жоқ. Төмендегі «Субтитр» бөліміне уақыт белгілі мәтінді қой.</span>';
 }
 function renderSub(i){
@@ -278,6 +280,12 @@ function renderSub(i){
   if(i<0){ el.innerHTML='<span class="hint">…</span>'; return; }
   if(!$('showsub').checked){ el.innerHTML='<span class="hint">Субтитр жасырулы</span>'; return; }
   el.innerHTML = cues[i].x.split(/(\s+)/).map(p=>/\S/.test(p)?`<span class="w">${esc(p)}</span>`:' ').join('') + '<div class="row" style="margin-top:6px"><button class="ghost mini" id="trSel" type="button">Белгіленгенді аудару</button><button class="ghost mini" id="trLine" type="button">Сөйлемді аудару</button></div>';
+}
+let warned=false;
+function checkCover(){
+  const d=ctl&&ctl.dur&&ctl.dur(); if(!d||!cues.length||warned) return; warned=true;
+  const last=cues[cues.length-1].t, w=$('syncWarn');
+  if(last<d*0.8){ w.hidden=false; w.textContent='Назар аудар: субтитр видеоның тек '+fmt(last)+' минутын қамтиды, ал видео '+fmt(d)+'. Бұл басқа немесе қысқартылған транскрипт болуы мүмкін, сондықтан уақыт сәйкес келмейді.'; } else w.hidden=true;
 }
 function updateSub(){
   if(!cues.length||!ctl) return;
