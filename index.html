@@ -51,6 +51,7 @@ details summary{cursor:pointer;font-weight:600}
 .tr{white-space:pre-wrap;font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
 .msg{color:var(--bad);font-size:14px;margin-top:6px}
 .sub{margin-top:12px;min-height:84px;padding:12px 14px;border-radius:8px;background:var(--soft);font:20px/1.5 Georgia,serif}
+.sub{user-select:text;-webkit-user-select:text}
 .sub .w{cursor:pointer;border-radius:3px;padding:0 1px}
 .sub .w:hover{background:var(--acc);color:var(--acc-ink)}
 .hint{color:var(--mute);font:14px/1.4 system-ui}
@@ -273,7 +274,7 @@ function renderSub(i){
   curCue=i; const el=$('sub');
   if(i<0){ el.innerHTML='<span class="hint">…</span>'; return; }
   if(!$('showsub').checked){ el.innerHTML='<span class="hint">Субтитр жасырулы</span>'; return; }
-  el.innerHTML = cues[i].x.split(/(\s+)/).map(p=>/\S/.test(p)?`<span class="w">${esc(p)}</span>`:' ').join('') + '<div style="margin-top:6px"><button class="ghost mini" id="trLine" type="button">Сөйлемді аудару</button></div>';
+  el.innerHTML = cues[i].x.split(/(\s+)/).map(p=>/\S/.test(p)?`<span class="w">${esc(p)}</span>`:' ').join('') + '<div class="row" style="margin-top:6px"><button class="ghost mini" id="trSel" type="button">Белгіленгенді аудару</button><button class="ghost mini" id="trLine" type="button">Сөйлемді аудару</button></div>';
 }
 function updateSub(){
   if(!cues.length||!ctl) return;
@@ -283,36 +284,60 @@ function updateSub(){
 }
 async function tr(text){
   if(cache[text]) return cache[text];
-  const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair=en|ru');
-  const j=await r.json();
-  if(j.responseStatus!==200) throw new Error('fail');
-  cache[text]=j.responseData.translatedText; return cache[text];
+  let res;
+  try{
+    const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ru&dt=t&dt=bd&q='+encodeURIComponent(text));
+    const j=await r.json();
+    res={ru:j[0].map(x=>x[0]).join(''), dict:(j[1]||[]).map(e=>e[0]+': '+e[1].slice(0,4).join(', '))};
+  }catch(e){
+    const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair=en|ru');
+    const j=await r.json(); if(j.responseStatus!==200) throw new Error('fail');
+    res={ru:j.responseData.translatedText, dict:[]};
+  }
+  cache[text]=res; return res;
 }
-async function showWord(raw,isLine){
-  const w = isLine ? raw.trim() : raw.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,'');
+async function showWord(raw,kind){
+  const w = kind==='line' ? raw.trim() : raw.replace(/[“”"]/g,'').trim().replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,'').toLowerCase();
   if(!w) return; if(ctl) ctl.pause();
+  const ctx = cues[curCue] ? cues[curCue].x : '';
   const p=$('pop'); p.hidden=false;
-  p.innerHTML = `<div><b>${esc(w)}</b></div><div class="ru" id="trOut">…</div><div class="row" style="margin-top:8px">${isLine?'':'<button class="mini" id="saveW" type="button" disabled>Сақтау</button><a href="https://dictionary.cambridge.org/dictionary/english/'+encodeURIComponent(w)+'" target="_blank" rel="noopener">Cambridge</a>'}<button class="ghost mini" id="closeP" type="button">Жабу</button></div>`;
+  const edit = kind==='line' ? '' : '<div class="row" style="margin-top:8px"><input type="text" id="myTr" class="grow" aria-label="Аударма"><button class="mini" id="saveW" type="button" disabled>Сақтау</button></div>';
+  const cam = kind==='word' ? '<a href="https://dictionary.cambridge.org/dictionary/english/'+encodeURIComponent(w)+'" target="_blank" rel="noopener">Cambridge</a>' : '';
+  p.innerHTML = `<div><b>${esc(w)}</b></div><div class="ru" id="trOut">…</div><div class="hint" id="dict"></div>${edit}<div class="hint" id="ctxTr" style="margin-top:8px"></div><div class="row" style="margin-top:6px">${cam}<button class="ghost mini" id="closeP" type="button">Жабу</button></div>`;
   $('closeP').onclick=()=>{ p.hidden=true; };
   try{
-    const ru=await tr(w); $('trOut').textContent=ru;
+    const res=await tr(w); $('trOut').textContent=res.ru;
+    $('dict').innerHTML = res.dict.map(esc).join('<br>');
     const s=$('saveW');
-    if(s){ s.disabled=false; s.onclick=()=>{ words[w]=ru; saveWords(); renderWords(); s.textContent='Сақталды'; s.disabled=true; }; }
+    if(s){ $('myTr').value=res.ru; s.disabled=false; s.onclick=()=>{ words[w]={ru:$('myTr').value.trim()||res.ru, ctx}; saveWords(); renderWords(); s.textContent='Сақталды'; s.disabled=true; }; }
+    if(kind!=='line' && ctx){ try{ const c=await tr(ctx); $('ctxTr').textContent='Сөйлем: '+c.ru; }catch(e){} }
   }catch(e){ $('trOut').textContent='Аударма табылмады. Интернетті тексер.'; }
 }
-$('sub').onclick = e=>{
-  if(e.target.classList.contains('w')) showWord(e.target.textContent,false);
-  else if(e.target.id==='trLine' && cues[curCue]) showWord(cues[curCue].x,true);
-};
+const subEl=$('sub');
+subEl.addEventListener('mousedown',e=>{ if(e.target.tagName==='BUTTON') e.preventDefault(); });
+subEl.addEventListener('pointerdown',e=>{ if(e.target.classList.contains('w') && ctl) ctl.pause(); });
+subEl.addEventListener('pointerup',e=>{
+  if(e.target.tagName==='BUTTON') return;
+  setTimeout(()=>{
+    const sel=window.getSelection(), s=(sel.toString()||'').trim();
+    if(s && subEl.contains(sel.anchorNode)) showWord(s,/\s/.test(s)?'phrase':'word');
+    else if(e.target.classList && e.target.classList.contains('w')) showWord(e.target.textContent,'word');
+  },0);
+});
+subEl.addEventListener('click',e=>{
+  if(e.target.id==='trLine' && cues[curCue]) showWord(cues[curCue].x,'line');
+  if(e.target.id==='trSel'){ const s=(window.getSelection().toString()||'').trim(); if(s) showWord(s,/\s/.test(s)?'phrase':'word'); else $('pop').hidden=false, $('pop').innerHTML='<span class="hint">Алдымен субтитрдегі сөздерді белгіле.</span>'; }
+});
 $('showsub').onchange = ()=>{ if(cues.length) renderSub(curCue); };
 
 function saveWords(){ try{ localStorage.setItem('ielts-words', JSON.stringify(words)); }catch(e){} }
+function wv(v){ return typeof v==='string' ? {ru:v,ctx:''} : v; }
 function renderWords(){
   const k=Object.keys(words);
-  $('wl').innerHTML = k.length ? k.map(w=>`<div class="wl"><span><b>${esc(w)}</b> — ${esc(words[w])}</span><button class="ghost mini" data-del="${esc(w)}" type="button">Өшіру</button></div>`).join('') : '<p class="hint">Субтитрдегі сөзді басып, «Сақтау» батырмасын бас.</p>';
+  $('wl').innerHTML = k.length ? k.map(w=>{ const v=wv(words[w]); return `<div class="wl"><span><b>${esc(w)}</b> — ${esc(v.ru)}${v.ctx?'<br><span class="hint">'+esc(v.ctx)+'</span>':''}</span><button class="ghost mini" data-del="${esc(w)}" type="button">Өшіру</button></div>`; }).join('') : '<p class="hint">Сөзді немесе тіркесті белгілеп, «Сақтау» батырмасын бас.</p>';
 }
 $('wl').onclick = e=>{ const b=e.target.closest('[data-del]'); if(b){ delete words[b.dataset.del]; saveWords(); renderWords(); } };
-$('copyWords').onclick = async ()=>{ try{ await navigator.clipboard.writeText(Object.entries(words).map(([a,b])=>a+' — '+b).join('\n')); $('copyWords').textContent='Көшірілді'; setTimeout(()=>$('copyWords').textContent='Көшіру',1500); }catch(e){} };
+$('copyWords').onclick = async ()=>{ try{ await navigator.clipboard.writeText(Object.entries(words).map(([a,b])=>{ b=wv(b); return a+' — '+b.ru+(b.ctx?' ('+b.ctx+')':''); }).join('\n')); $('copyWords').textContent='Көшірілді'; setTimeout(()=>$('copyWords').textContent='Көшіру',1500); }catch(e){} };
 
 try{ $('subs').value = localStorage.getItem('ielts-subs')||''; }catch(e){}
 renderWords();
