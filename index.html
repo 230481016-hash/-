@@ -50,6 +50,14 @@ details summary{cursor:pointer;font-weight:600}
 .band{color:var(--mute);font-size:14px}
 .tr{white-space:pre-wrap;font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
 .msg{color:var(--bad);font-size:14px;margin-top:6px}
+.sub{margin-top:12px;min-height:84px;padding:12px 14px;border-radius:8px;background:var(--soft);font:20px/1.5 Georgia,serif}
+.sub .w{cursor:pointer;border-radius:3px;padding:0 1px}
+.sub .w:hover{background:var(--acc);color:var(--acc-ink)}
+.hint{color:var(--mute);font:14px/1.4 system-ui}
+.pop{margin-top:10px;padding:12px 14px;border:1px solid var(--acc);border-radius:8px;background:var(--card)}
+.pop .ru{font:21px/1.4 Georgia,serif;margin:2px 0}
+.pop a{font-size:14px;color:var(--acc)}
+.wl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
 </style>
 </head>
 <body>
@@ -63,6 +71,9 @@ details summary{cursor:pointer;font-weight:600}
     <div class="card">
       <div class="stage" id="stage"><div class="empty">Төмендегі жолға YouTube сілтемесін қойып,<br>«Жүктеу» батырмасын бас</div></div>
       <div class="bar" id="bar" aria-label="Сұрақтар уақыт сызығы"><div class="rail"></div><div class="fill" id="fill"></div></div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="showsub" checked> Субтитрді көрсету</label>
+      <div class="sub" id="sub"><span class="hint">Субтитр жоқ. Төмендегі «Субтитр» бөліміне уақыт белгілі мәтінді қой.</span></div>
+      <div class="pop" id="pop" hidden></div>
     </div>
     <div class="card">
       <div class="row">
@@ -71,6 +82,11 @@ details summary{cursor:pointer;font-weight:600}
       <div class="row" style="margin-top:8px">
         <div class="grow"><label for="file">Немесе өз файлың (mp3, mp4)</label><input type="file" id="file" accept="audio/*,video/*"></div>
       </div>
+      <details style="margin-top:12px" id="subsBox" open>
+        <summary>Субтитр (уақыт белгісімен)</summary>
+        <p class="hint" style="margin:6px 0">YouTube-та «…» → Show transcript → уақыт белгілерін қосып, мәтінді көшіріп қой. SRT/VTT де болады. Мысалы: <code>0:15 Morning. It's 7:15</code></p>
+        <textarea id="subs" spellcheck="false" style="min-height:110px"></textarea>
+      </details>
       <details style="margin-top:12px" id="setup" open>
         <summary>Сұрақтар (JSON)</summary>
         <p style="font-size:14px;color:var(--mute);margin:6px 0">Мұнда Claude жасаған JSON-ды қой. <code>t</code> — сұрақ шығатын секунд.</p>
@@ -93,6 +109,10 @@ details summary{cursor:pointer;font-weight:600}
     </div>
     <div id="qs"></div>
     <div class="card" id="result" hidden></div>
+    <div class="card" style="margin-top:12px">
+      <div class="row" style="justify-content:space-between"><b>Менің сөздерім</b><button class="ghost mini" id="copyWords" type="button">Көшіру</button></div>
+      <div id="wl"></div>
+    </div>
     <div class="row" id="actions" hidden>
       <button id="check">Жауаптарды тексеру</button>
       <button class="ghost" id="reset">Қайта бастау</button>
@@ -208,6 +228,7 @@ function fmt(t){ t=Math.round(t); return Math.floor(t/60)+':'+String(t%60).padSt
 
 $('load').onclick = async ()=>{
   if(!parse()) return;
+  loadSubs();
   const u=$('url').value.trim(); const id=u&&ytId(u);
   if(u && !id){ $('err').textContent='YouTube сілтемесі танылмады'; return; }
   if(id) await setYT(id);
@@ -222,8 +243,79 @@ $('copyPrompt').onclick = async ()=>{ try{ await navigator.clipboard.writeText(P
 setInterval(()=>{
   if(!ctl) return;
   const d=ctl.dur&&ctl.dur(); if(d) $('fill').style.width=(ctl.time()/d*100)+'%';
+  updateSub();
   if(Q.length && !checked) applyTimed(false);
 },400);
+
+/* ---- Субтитр және аударма ---- */
+let cues = [], curCue = -2, words = {}, cache = {};
+try{ words = JSON.parse(localStorage.getItem('ielts-words')||'{}'); }catch(e){}
+
+function tsec(s){ const p=s.replace(',','.').split(':').map(Number); return p.length===3 ? p[0]*3600+p[1]*60+p[2] : p[0]*60+p[1]; }
+function parseSubs(txt){
+  const out=[]; let cur=null;
+  for(const raw of txt.split(/\r?\n/)){
+    const l=raw.trim(); if(!l||/^WEBVTT/.test(l)||/^\d+$/.test(l)) continue;
+    let m;
+    if(l.includes('-->')){ m=l.match(/^((?:\d+:)?\d+:\d+(?:[.,]\d+)?)/); if(m){ cur={t:tsec(m[1]),x:''}; out.push(cur); continue; } }
+    m=l.match(/^((?:\d{1,2}:)?\d{1,2}:\d{2})\s+(.+)$|^((?:\d{1,2}:)?\d{1,2}:\d{2})$/);
+    if(m){ cur={t:tsec(m[1]||m[3]),x:(m[2]||'')}; out.push(cur); continue; }
+    if(cur) cur.x += (cur.x?' ':'')+l;
+  }
+  return out.map(c=>({t:c.t,x:c.x.replace(/<[^>]+>/g,'').trim()})).filter(c=>c.x).sort((a,b)=>a.t-b.t);
+}
+function loadSubs(){
+  const v=$('subs').value; try{ localStorage.setItem('ielts-subs', v); }catch(e){}
+  cues = parseSubs(v); curCue = -2;
+  if(!cues.length) $('sub').innerHTML='<span class="hint">Субтитр жоқ. Төмендегі «Субтитр» бөліміне уақыт белгілі мәтінді қой.</span>';
+}
+function renderSub(i){
+  curCue=i; const el=$('sub');
+  if(i<0){ el.innerHTML='<span class="hint">…</span>'; return; }
+  if(!$('showsub').checked){ el.innerHTML='<span class="hint">Субтитр жасырулы</span>'; return; }
+  el.innerHTML = cues[i].x.split(/(\s+)/).map(p=>/\S/.test(p)?`<span class="w">${esc(p)}</span>`:' ').join('') + '<div style="margin-top:6px"><button class="ghost mini" id="trLine" type="button">Сөйлемді аудару</button></div>';
+}
+function updateSub(){
+  if(!cues.length||!ctl) return;
+  const t=ctl.time(); let i=-1;
+  for(let k=0;k<cues.length;k++){ if(cues[k].t<=t) i=k; else break; }
+  if(i!==curCue) renderSub(i);
+}
+async function tr(text){
+  if(cache[text]) return cache[text];
+  const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair=en|ru');
+  const j=await r.json();
+  if(j.responseStatus!==200) throw new Error('fail');
+  cache[text]=j.responseData.translatedText; return cache[text];
+}
+async function showWord(raw,isLine){
+  const w = isLine ? raw.trim() : raw.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,'');
+  if(!w) return; if(ctl) ctl.pause();
+  const p=$('pop'); p.hidden=false;
+  p.innerHTML = `<div><b>${esc(w)}</b></div><div class="ru" id="trOut">…</div><div class="row" style="margin-top:8px">${isLine?'':'<button class="mini" id="saveW" type="button" disabled>Сақтау</button><a href="https://dictionary.cambridge.org/dictionary/english/'+encodeURIComponent(w)+'" target="_blank" rel="noopener">Cambridge</a>'}<button class="ghost mini" id="closeP" type="button">Жабу</button></div>`;
+  $('closeP').onclick=()=>{ p.hidden=true; };
+  try{
+    const ru=await tr(w); $('trOut').textContent=ru;
+    const s=$('saveW');
+    if(s){ s.disabled=false; s.onclick=()=>{ words[w]=ru; saveWords(); renderWords(); s.textContent='Сақталды'; s.disabled=true; }; }
+  }catch(e){ $('trOut').textContent='Аударма табылмады. Интернетті тексер.'; }
+}
+$('sub').onclick = e=>{
+  if(e.target.classList.contains('w')) showWord(e.target.textContent,false);
+  else if(e.target.id==='trLine' && cues[curCue]) showWord(cues[curCue].x,true);
+};
+$('showsub').onchange = ()=>{ if(cues.length) renderSub(curCue); };
+
+function saveWords(){ try{ localStorage.setItem('ielts-words', JSON.stringify(words)); }catch(e){} }
+function renderWords(){
+  const k=Object.keys(words);
+  $('wl').innerHTML = k.length ? k.map(w=>`<div class="wl"><span><b>${esc(w)}</b> — ${esc(words[w])}</span><button class="ghost mini" data-del="${esc(w)}" type="button">Өшіру</button></div>`).join('') : '<p class="hint">Субтитрдегі сөзді басып, «Сақтау» батырмасын бас.</p>';
+}
+$('wl').onclick = e=>{ const b=e.target.closest('[data-del]'); if(b){ delete words[b.dataset.del]; saveWords(); renderWords(); } };
+$('copyWords').onclick = async ()=>{ try{ await navigator.clipboard.writeText(Object.entries(words).map(([a,b])=>a+' — '+b).join('\n')); $('copyWords').textContent='Көшірілді'; setTimeout(()=>$('copyWords').textContent='Көшіру',1500); }catch(e){} };
+
+try{ $('subs').value = localStorage.getItem('ielts-subs')||''; }catch(e){}
+renderWords();
 
 restore();
 </script>
