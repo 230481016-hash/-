@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IELTS Listening тренажері</title>
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#14213d;--mute:#5b667a;--line:#d5dce6;--acc:#2f5bea;--acc-ink:#fff;--ok:#1f8a5b;--okbg:#e3f4ec;--bad:#c8402f;--badbg:#fbe9e6;--soft:#e4eafc}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1624;--card:#18223a;--ink:#e8edf7;--mute:#98a3ba;--line:#2a3856;--acc:#6f93ff;--acc-ink:#0f1624;--ok:#4cc58d;--okbg:#14352a;--bad:#ff7a68;--badbg:#3a1e1b;--soft:#22325c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 20px 8px;max-width:1180px;margin:auto}
+h1{font:700 26px/1.2 Georgia,"Times New Roman",serif;margin:0}
+header p{margin:4px 0 0;color:var(--mute)}
+main{max-width:1180px;margin:auto;padding:12px 20px 60px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.left{position:sticky;top:12px;display:grid;gap:14px}
+@media (max-width:860px){.left{position:static}}
+.stage{aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
+.stage iframe,.stage video{width:100%;height:100%;border:0;display:block}
+.stage .empty{height:100%;display:grid;place-items:center;color:#9aa6bd;text-align:center;padding:20px}
+.bar{position:relative;height:30px;margin-top:12px}
+.bar .rail{position:absolute;left:0;right:0;top:13px;height:4px;background:var(--line);border-radius:2px}
+.bar .fill{position:absolute;left:0;top:13px;height:4px;background:var(--acc);border-radius:2px;width:0}
+.bar .tick{position:absolute;top:5px;width:3px;height:20px;margin-left:-1px;border-radius:2px;background:var(--mute)}
+.bar .tick.ok{background:var(--ok)}.bar .tick.bad{background:var(--bad)}.bar .tick.on{background:var(--acc)}
+label{font-weight:600;font-size:14px;display:block;margin:0 0 4px}
+input[type=text],textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:150px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:0 0 auto}.row .grow{flex:1 1 200px}
+button{font:600 14px system-ui;padding:9px 14px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:var(--acc-ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+details summary{cursor:pointer;font-weight:600}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+.q{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px;background:var(--card)}
+.q.locked{display:none}
+.q.ok{border-color:var(--ok);background:var(--okbg)}.q.bad{border-color:var(--bad);background:var(--badbg)}
+.qh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}
+.qn{font-weight:700}.qt{font:15px/1.5 Georgia,serif;margin:0 0 8px}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:6px;cursor:pointer}
+.opt:hover{background:var(--soft)}
+.opt input{margin-top:5px}
+.fb{margin-top:8px;font-size:14px}
+.fb b{color:var(--ok)}.q.bad .fb b.w{color:var(--bad)}
+.mini{font-size:13px;padding:4px 9px}
+.score{font:700 22px Georgia,serif}
+.band{color:var(--mute);font-size:14px}
+.tr{white-space:pre-wrap;font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
+.msg{color:var(--bad);font-size:14px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>IELTS Listening тренажері</h1>
+  <p>Подкаст немесе TED видеосын қой, сұрақтар видеомен бірге шығады.</p>
+</header>
+
+<main>
+  <section class="left">
+    <div class="card">
+      <div class="stage" id="stage"><div class="empty">Төмендегі жолға YouTube сілтемесін қойып,<br>«Жүктеу» батырмасын бас</div></div>
+      <div class="bar" id="bar" aria-label="Сұрақтар уақыт сызығы"><div class="rail"></div><div class="fill" id="fill"></div></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div class="grow"><label for="url">YouTube / TED сілтемесі</label><input type="text" id="url" placeholder="https://www.youtube.com/watch?v=..."></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><label for="file">Немесе өз файлың (mp3, mp4)</label><input type="file" id="file" accept="audio/*,video/*"></div>
+      </div>
+      <details style="margin-top:12px" id="setup" open>
+        <summary>Сұрақтар (JSON)</summary>
+        <p style="font-size:14px;color:var(--mute);margin:6px 0">Мұнда Claude жасаған JSON-ды қой. <code>t</code> — сұрақ шығатын секунд.</p>
+        <textarea id="json" spellcheck="false"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button id="load">Жүктеу</button>
+          <button class="ghost" id="copyPrompt">Claude-қа арналған промтты көшіру</button>
+        </div>
+        <div class="msg" id="err"></div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" style="margin-bottom:12px">
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="timed" checked> Сұрақтар видеомен бірге шықсын</label>
+        <label class="chk"><input type="checkbox" id="autopause"> Сұрақ шыққанда кідірту</label>
+      </div>
+    </div>
+    <div id="qs"></div>
+    <div class="card" id="result" hidden></div>
+    <div class="row" id="actions" hidden>
+      <button id="check">Жауаптарды тексеру</button>
+      <button class="ghost" id="reset">Қайта бастау</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const SAMPLE = {
+  title: "Мысал (өз видеоңа сәйкес ауыстыр)",
+  transcript: "Мұнда видеоның транскрипті болады. Тексергеннен кейін көрсетіледі.",
+  questions: [
+    {t: 15, type: "mcq", q: "What is the main topic of the talk?", options: ["Climate", "Sleep", "Music"], answer: "B"},
+    {t: 45, type: "tfng", q: "The speaker studied at Oxford.", answer: "NG"},
+    {t: 80, type: "gap", q: "The study lasted ____ weeks.", answer: ["six", "6"]}
+  ]
+};
+const PROMPT = `Мен IELTS Listening-ке дайындалып жатырмын. Төменде видеоның транскрипті (уақыт белгілерімен) берілген.
+Осыдан IELTS форматында 10 сұрақ жаса: 4 multiple choice (A-C), 3 True/False/Not Given, 3 gap-fill (көбі 1-2 сөз).
+Сұрақтар транскрипттегі ретпен жүрсін. "t" мәні — жауап айтылатын жерден 5-10 секунд кейінгі уақыт (секундпен).
+Тек мына JSON форматымен жауап бер, басқа мәтінсіз:
+{"title":"...","transcript":"толық транскрипт","questions":[
+ {"t":30,"type":"mcq","q":"...","options":["...","...","..."],"answer":"B"},
+ {"t":60,"type":"tfng","q":"...","answer":"True|False|NG"},
+ {"t":90,"type":"gap","q":"The lab opened in ____.","answer":["1998"]}
+]}
+Транскрипт:
+`;
+const $ = id => document.getElementById(id);
+let Q = [], data = {}, ctl = null, checked = false, ans = {}, revealed = new Set(), ytReady = null, yt = null, poll = null;
+
+function save(){ try{ localStorage.setItem('ielts-json', $('json').value); localStorage.setItem('ielts-url', $('url').value); }catch(e){} }
+function restore(){ let j=null,u=''; try{ j=localStorage.getItem('ielts-json'); u=localStorage.getItem('ielts-url')||''; }catch(e){} $('json').value = j || JSON.stringify(SAMPLE,null,2); $('url').value = u; }
+
+function ytId(u){ const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m && m[1]; }
+function loadYT(){ if(ytReady) return ytReady; ytReady = new Promise(res=>{ window.onYouTubeIframeAPIReady = res; const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; document.head.appendChild(s); }); return ytReady; }
+
+async function setYT(id){
+  $('stage').innerHTML = '<div id="yt"></div>';
+  await loadYT();
+  yt = new YT.Player('yt',{videoId:id,playerVars:{rel:0,playsinline:1},events:{onReady:()=>{ctl={time:()=>yt.getCurrentTime(),dur:()=>yt.getDuration(),seek:t=>{yt.seekTo(Math.max(0,t),true);yt.playVideo()},pause:()=>yt.pauseVideo()};drawBar();}}});
+}
+function setFile(f){
+  const el = document.createElement(f.type.startsWith('audio')?'audio':'video'); el.controls = true; el.src = URL.createObjectURL(f);
+  el.style.width='100%'; $('stage').innerHTML=''; $('stage').appendChild(el);
+  ctl = {time:()=>el.currentTime,dur:()=>el.duration,seek:t=>{el.currentTime=Math.max(0,t);el.play()},pause:()=>el.pause()};
+  el.onloadedmetadata = drawBar;
+}
+
+function drawBar(){
+  const bar = $('bar'); bar.querySelectorAll('.tick').forEach(n=>n.remove());
+  const d = ctl && ctl.dur && ctl.dur(); if(!d) return;
+  Q.forEach((q,i)=>{ const k=document.createElement('div'); k.className='tick'; k.id='tick'+i; k.style.left=(q.t/d*100)+'%'; k.title='№'+(i+1); bar.appendChild(k); });
+  paintTicks();
+}
+function paintTicks(){
+  Q.forEach((q,i)=>{ const k=$('tick'+i); if(!k) return; k.className='tick'+(checked?(q._ok?' ok':' bad'):(ans[i]?' on':'')); });
+}
+
+function parse(){
+  try{
+    data = JSON.parse($('json').value); Q = data.questions || [];
+    if(!Q.length) throw new Error('Сұрақтар тізімі бос');
+    Q.sort((a,b)=>a.t-b.t); $('err').textContent=''; save(); return true;
+  }catch(e){ $('err').textContent = 'JSON қатесі: '+e.message; return false; }
+}
+
+function render(){
+  checked=false; ans={}; revealed=new Set(); $('result').hidden=true;
+  const box = $('qs'); box.innerHTML='';
+  Q.forEach((q,i)=>{
+    const d=document.createElement('div'); d.className='q'; d.id='q'+i;
+    let body='';
+    if(q.type==='mcq') body = q.options.map((o,j)=>`<label class="opt"><input type="radio" name="r${i}" value="${'ABCDEFG'[j]}"><span><b>${'ABCDEFG'[j]}</b> ${esc(o)}</span></label>`).join('');
+    else if(q.type==='tfng') body = ['True','False','NG'].map(v=>`<label class="opt"><input type="radio" name="r${i}" value="${v}"><span>${v==='NG'?'Not Given':v}</span></label>`).join('');
+    else body = `<input type="text" name="r${i}" autocomplete="off" aria-label="Жауап ${i+1}">`;
+    d.innerHTML = `<div class="qh"><span class="qn">${i+1}</span><button class="ghost mini" data-seek="${i}" type="button">Тыңдау ${fmt(q.t)}</button></div><p class="qt">${esc(q.q)}</p>${body}<div class="fb"></div>`;
+    box.appendChild(d);
+  });
+  box.oninput = e=>{ const m=e.target.name&&e.target.name.match(/^r(\d+)$/); if(m){ ans[m[1]] = e.target.value.trim(); paintTicks(); } };
+  box.onclick = e=>{ const b=e.target.closest('[data-seek]'); if(b&&ctl) ctl.seek(Q[b.dataset.seek].t-12); };
+  $('actions').hidden=false; applyTimed(true); drawBar();
+}
+
+function applyTimed(first){
+  const timed = $('timed').checked, cur = ctl?ctl.time():0;
+  Q.forEach((q,i)=>{
+    const el=$('q'+i); const show = !timed || checked || cur>=q.t-1;
+    el.classList.toggle('locked', !show);
+    if(show && !revealed.has(i)){ revealed.add(i); if(!first && timed && !checked && $('autopause').checked && ctl) ctl.pause(); }
+  });
+}
+
+function norm(s){ return String(s||'').toLowerCase().replace(/[.,!?;:"']/g,'').replace(/\s+/g,' ').trim(); }
+function check(){
+  checked=true; let ok=0;
+  Q.forEach((q,i)=>{
+    const given = ans[i]||''; const key = Array.isArray(q.answer)?q.answer:[q.answer];
+    q._ok = key.some(k=>norm(k)===norm(given));
+    if(q._ok) ok++;
+    const el=$('q'+i); el.classList.remove('locked'); el.classList.add(q._ok?'ok':'bad');
+    const shown = key.join(' / ');
+    el.querySelector('.fb').innerHTML = q._ok ? '<b>Дұрыс</b>' : `<b class="w">Қате.</b> Дұрыс жауап: <b>${esc(shown)}</b>. Сенің жауабың: ${esc(given||'—')}. Тыңдау батырмасын басып, сол жерді қайта тыңда.`;
+  });
+  const n=Q.length, pct=Math.round(ok/n*100);
+  const r=$('result'); r.hidden=false;
+  r.innerHTML = `<div class="score">${ok} / ${n}</div><div class="band">${pct}% дұрыс. Қателерді жоғарыдан қара да, әр қате жерді қайта тыңда.</div>` + (data.transcript?`<details><summary>Транскриптті көру</summary><div class="tr">${esc(data.transcript)}</div></details>`:'');
+  paintTicks(); r.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmt(t){ t=Math.round(t); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
+
+$('load').onclick = async ()=>{
+  if(!parse()) return;
+  const u=$('url').value.trim(); const id=u&&ytId(u);
+  if(u && !id){ $('err').textContent='YouTube сілтемесі танылмады'; return; }
+  if(id) await setYT(id);
+  render(); save();
+};
+$('file').onchange = e=>{ if(e.target.files[0]) setFile(e.target.files[0]); };
+$('check').onclick = check;
+$('reset').onclick = ()=>{ if(parse()) render(); };
+$('timed').onchange = ()=>applyTimed(true);
+$('copyPrompt').onclick = async ()=>{ try{ await navigator.clipboard.writeText(PROMPT); $('err').style.color='var(--ok)'; $('err').textContent='Көшірілді. Claude-қа жапсырып, соңына транскриптті қос.'; }catch(e){ $('err').textContent='Көшіру мүмкін болмады'; } };
+
+setInterval(()=>{
+  if(!ctl) return;
+  const d=ctl.dur&&ctl.dur(); if(d) $('fill').style.width=(ctl.time()/d*100)+'%';
+  if(Q.length && !checked) applyTimed(false);
+},400);
+
+restore();
+</script>
+</body>
+</html>
