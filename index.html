@@ -259,6 +259,8 @@ try{ words = JSON.parse(localStorage.getItem('ielts-words')||'{}'); }catch(e){}
 
 function tsec(s){ const p=s.replace(',','.').split(':').map(Number); return p.length===3 ? p[0]*3600+p[1]*60+p[2] : p[0]*60+p[1]; }
 function parseSubs(txt){
+  const inline=/\(\d{1,2}:\d{2}\)/.test(txt);
+  if(inline) txt=txt.replace(/\s*\((\d{1,2}:\d{2})\)\s*/g,'\n$1 ');
   const out=[]; let cur=null;
   for(const raw of txt.split(/\r?\n/)){
     const l=raw.trim().replace(/^\[((?:\d{1,2}:)?\d{1,2}:\d{2})\]\s*/,'$1 '); if(!l||/^WEBVTT/.test(l)||/^\d+$/.test(l)) continue;
@@ -266,9 +268,11 @@ function parseSubs(txt){
     if(l.includes('-->')){ m=l.match(/^((?:\d+:)?\d+:\d+(?:[.,]\d+)?)/); if(m){ cur={t:tsec(m[1]),x:''}; out.push(cur); continue; } }
     m=l.match(/^((?:\d{1,2}:)?\d{1,2}:\d{2})\s+(.+)$|^((?:\d{1,2}:)?\d{1,2}:\d{2})$/);
     if(m){ cur={t:tsec(m[1]||m[3]),x:(m[2]||'')}; out.push(cur); continue; }
-    if(cur) cur.x += (cur.x?' ':'')+l;
+    if(cur) cur.x += (cur.x?' ':'')+l; else if(inline){ cur={t:0,x:l}; out.push(cur); }
   }
-  return out.map(c=>({t:c.t,x:c.x.replace(/<[^>]+>/g,'').trim()})).filter(c=>c.x).sort((a,b)=>a.t-b.t);
+  let r=out.map(c=>({t:c.t,x:c.x.replace(/<[^>]+>/g,'').trim()})).filter(c=>c.x).sort((a,b)=>a.t-b.t);
+  if(inline){ const m=[]; for(const c of r){ const p=m[m.length-1]; if(p && !/[.?!]["”)]?$/.test(p.x) && c.t-p.t<12) p.x+=' '+c.x; else m.push({t:c.t,x:c.x}); } r=m; }
+  return r;
 }
 function loadSubs(){
   const v=$('subs').value; try{ localStorage.setItem('ielts-subs', v); }catch(e){}
