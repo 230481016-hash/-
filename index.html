@@ -261,7 +261,7 @@ function tsec(s){ const p=s.replace(',','.').split(':').map(Number); return p.le
 function parseSubs(txt){
   const out=[]; let cur=null;
   for(const raw of txt.split(/\r?\n/)){
-    const l=raw.trim(); if(!l||/^WEBVTT/.test(l)||/^\d+$/.test(l)) continue;
+    const l=raw.trim().replace(/^\[((?:\d{1,2}:)?\d{1,2}:\d{2})\]\s*/,'$1 '); if(!l||/^WEBVTT/.test(l)||/^\d+$/.test(l)) continue;
     let m;
     if(l.includes('-->')){ m=l.match(/^((?:\d+:)?\d+:\d+(?:[.,]\d+)?)/); if(m){ cur={t:tsec(m[1]),x:''}; out.push(cur); continue; } }
     m=l.match(/^((?:\d{1,2}:)?\d{1,2}:\d{2})\s+(.+)$|^((?:\d{1,2}:)?\d{1,2}:\d{2})$/);
