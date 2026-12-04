@@ -136,12 +136,12 @@ const SAMPLE = {
   ]
 };
 const PROMPT = `Мен IELTS Listening-ке дайындалып жатырмын. Төменде видеоның транскрипті (уақыт белгілерімен) берілген.
-Осыдан IELTS форматында 10 сұрақ жаса: 4 multiple choice (A-C), 3 True/False/Not Given, 3 gap-fill (көбі 1-2 сөз).
+Осыдан IELTS форматында 10 сұрақ жаса: 4 multiple choice (A-C), 3 matching (спикерді немесе пікірді таңдау, options тізімімен), 3 sentence/note completion (көбі 1-2 сөз). IELTS Listening-те True/False/Not Given БОЛМАЙДЫ, оны қолданба.
 Сұрақтар транскрипттегі ретпен жүрсін. "t" мәні — жауап айтылатын жерден 5-10 секунд кейінгі уақыт (секундпен).
 Тек мына JSON форматымен жауап бер, басқа мәтінсіз:
 {"title":"...","transcript":"толық транскрипт","questions":[
  {"t":30,"type":"mcq","q":"...","options":["...","...","..."],"answer":"B"},
- {"t":60,"type":"tfng","q":"...","answer":"True|False|NG"},
+ {"t":60,"type":"match","q":"Who says ...?","options":["Speaker 1","Speaker 2","Speaker 3"],"answer":"B"},
  {"t":90,"type":"gap","q":"The lab opened in ____.","answer":["1998"]}
 ]}
 Транскрипт:
@@ -193,6 +193,7 @@ function render(){
     let body='';
     if(q.type==='mcq') body = q.options.map((o,j)=>`<label class="opt"><input type="radio" name="r${i}" value="${'ABCDEFG'[j]}"><span><b>${'ABCDEFG'[j]}</b> ${esc(o)}</span></label>`).join('');
     else if(q.type==='tfng') body = ['True','False','NG'].map(v=>`<label class="opt"><input type="radio" name="r${i}" value="${v}"><span>${v==='NG'?'Not Given':v}</span></label>`).join('');
+    else if(q.type==='match') body = `<select name="r${i}" aria-label="Жауап ${i+1}"><option value="">—</option>${q.options.map((o,j)=>`<option value="${'ABCDEFG'[j]}">${'ABCDEFG'[j]} — ${esc(o)}</option>`).join('')}</select>`;
     else body = `<input type="text" name="r${i}" autocomplete="off" aria-label="Жауап ${i+1}">`;
     d.innerHTML = `<div class="qh"><span class="qn">${i+1}</span><button class="ghost mini" data-seek="${i}" type="button">Тыңдау ${fmt(q.t)}</button></div><p class="qt">${esc(q.q)}</p>${body}<div class="fb"></div>`;
     box.appendChild(d);
