@@ -109,6 +109,7 @@ details summary{cursor:pointer;font-weight:600}
         <label class="chk"><input type="checkbox" id="autopause"> Сұрақ шыққанда кідірту</label>
         <label class="chk">Сұрақ жауаптан ерте шықсын: <input type="number" id="early" value="10" min="0" max="60" step="1" style="width:64px"> сек</label>
         <label class="chk">Уақыт жылжуы: <input type="number" id="off" value="0" min="-30" max="30" step="0.5" style="width:64px"> сек</label>
+        <label class="chk">Жылдамдық: <select id="rate" style="width:auto;padding:4px 6px"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select></label>
       </div>
     </div>
     <div id="qs"></div>
@@ -157,12 +158,12 @@ function loadYT(){ if(ytReady) return ytReady; ytReady = new Promise(res=>{ wind
 async function setYT(id){
   $('stage').innerHTML = '<div id="yt"></div>';
   await loadYT();
-  yt = new YT.Player('yt',{videoId:id,playerVars:{rel:0,playsinline:1},events:{onReady:()=>{ctl={time:()=>yt.getCurrentTime(),dur:()=>yt.getDuration(),seek:t=>{yt.seekTo(Math.max(0,t),true);yt.playVideo()},pause:()=>yt.pauseVideo()};drawBar();}}});
+  yt = new YT.Player('yt',{videoId:id,playerVars:{rel:0,playsinline:1},events:{onReady:()=>{ctl={time:()=>yt.getCurrentTime(),dur:()=>yt.getDuration(),seek:t=>{yt.seekTo(Math.max(0,t),true);yt.playVideo()},pause:()=>yt.pauseVideo(),rate:r=>yt.setPlaybackRate(r)};ctl.rate(+$('rate').value||1);drawBar();}}});
 }
 function setFile(f){
   const el = document.createElement(f.type.startsWith('audio')?'audio':'video'); el.controls = true; el.src = URL.createObjectURL(f);
   el.style.width='100%'; $('stage').innerHTML=''; $('stage').appendChild(el);
-  ctl = {time:()=>el.currentTime,dur:()=>el.duration,seek:t=>{el.currentTime=Math.max(0,t);el.play()},pause:()=>el.pause()};
+  ctl = {time:()=>el.currentTime,dur:()=>el.duration,seek:t=>{el.currentTime=Math.max(0,t);el.play()},pause:()=>el.pause(),rate:r=>{el.playbackRate=r}};ctl.rate(+$('rate').value||1);
   el.onloadedmetadata = drawBar;
 }
 
@@ -243,6 +244,7 @@ $('check').onclick = check;
 $('reset').onclick = ()=>{ if(parse()) render(); };
 $('timed').onchange = ()=>applyTimed(true);
 $('early').onchange = $('off').onchange = ()=>{ curCue=-2; applyTimed(true); };
+$('rate').onchange = ()=>{ if(ctl&&ctl.rate) ctl.rate(+$('rate').value||1); };
 $('copyPrompt').onclick = async ()=>{ try{ await navigator.clipboard.writeText(PROMPT); $('err').style.color='var(--ok)'; $('err').textContent='Көшірілді. Claude-қа жапсырып, соңына транскриптті қос.'; }catch(e){ $('err').textContent='Көшіру мүмкін болмады'; } };
 
 setInterval(()=>{
