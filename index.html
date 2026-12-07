@@ -44,7 +44,7 @@ details summary{cursor:pointer;font-weight:600}
 .opt:hover{background:var(--soft)}
 .opt input{margin-top:5px}
 .fb{margin-top:8px;font-size:14px}
-.fb b{color:var(--ok)}.q.bad .fb b.w{color:var(--bad)}
+.fb b{color:var(--ok)}.bad .fb b.w{color:var(--bad)}
 .mini{font-size:13px;padding:4px 9px}
 .score{font:700 22px Georgia,serif}
 .band{color:var(--mute);font-size:14px}
@@ -59,6 +59,26 @@ details summary{cursor:pointer;font-weight:600}
 .pop .ru{font:21px/1.4 Georgia,serif;margin:2px 0}
 .pop a{font-size:14px;color:var(--acc)}
 .wl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.grp{border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;background:var(--card)}
+.grp.locked{display:none}
+.part{font:700 15px system-ui;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.gh{font:700 17px Georgia,serif;font-style:italic}
+.gi{font:italic 15px/1.45 Georgia,serif;margin:4px 0}
+.notes,.mbox{border:1.5px solid var(--ink);padding:12px 14px;margin-top:10px;font:15px/1.6 Georgia,serif}
+.mbox{max-width:520px;margin:10px auto}
+.nt{font:700 17px Georgia,serif;text-align:center;margin-bottom:6px}
+.nh{font:700 15px Georgia,serif;margin:10px 0 2px}
+.nl{padding:4px 6px;border-radius:6px;margin:2px 0}
+.nl.ok{background:var(--okbg)}.nl.bad{background:var(--badbg)}
+.nl .fb:empty{display:none}
+.gapw input{width:150px;display:inline-block;padding:3px 6px;font:15px Georgia,serif;border-width:0 0 1.5px;border-radius:0;background:transparent}
+.mrow{display:flex;gap:12px}
+.mi{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font:15px Georgia,serif}
+.mi .fb{flex-basis:100%}
+.mi select{width:auto;padding:3px 8px}
+.seek{padding:1px 7px;font-size:12px;margin-left:4px;vertical-align:middle}
+.q{border:0;border-radius:6px;padding:8px 4px;margin:4px 0}
+.map{max-width:100%;border:1px solid var(--line);margin:8px 0}
 </style>
 </head>
 <body>
@@ -91,7 +111,7 @@ details summary{cursor:pointer;font-weight:600}
       </details>
       <details style="margin-top:12px" id="setup" open>
         <summary>Сұрақтар (JSON)</summary>
-        <p style="font-size:14px;color:var(--mute);margin:6px 0">Мұнда Claude жасаған JSON-ды қой. <code>t</code> — сұрақ шығатын секунд.</p>
+        <p style="font-size:14px;color:var(--mute);margin:6px 0">Мұнда Claude жасаған JSON-ды қой. <code>t</code> — жауап айтылатын секунд. Сұрақтар IELTS кітабындағыдай топтарға бөлінеді (sections). Ескі форматтағы JSON да жұмыс істейді.</p>
         <textarea id="json" spellcheck="false"></textarea>
         <div class="row" style="margin-top:8px">
           <button id="load">Жүктеу</button>
@@ -106,8 +126,8 @@ details summary{cursor:pointer;font-weight:600}
     <div class="card" style="margin-bottom:12px">
       <div class="row">
         <label class="chk"><input type="checkbox" id="timed" checked> Сұрақтар видеомен бірге шықсын</label>
-        <label class="chk"><input type="checkbox" id="autopause"> Сұрақ шыққанда кідірту</label>
-        <label class="chk">Сұрақ жауаптан ерте шықсын: <input type="number" id="early" value="10" min="0" max="60" step="1" style="width:64px"> сек</label>
+        <label class="chk"><input type="checkbox" id="autopause"> Жаңа бөлім шыққанда кідірту</label>
+        <label class="chk">Бөлімді алдын ала оқу уақыты: <input type="number" id="early" value="30" min="0" max="60" step="1" style="width:64px"> сек</label>
         <label class="chk">Уақыт жылжуы: <input type="number" id="off" value="0" min="-30" max="30" step="0.5" style="width:64px"> сек</label>
         <label class="chk">Жылдамдық: <select id="rate" style="width:auto;padding:4px 6px"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select></label>
       </div>
@@ -129,25 +149,44 @@ details summary{cursor:pointer;font-weight:600}
 const SAMPLE = {
   title: "Мысал (өз видеоңа сәйкес ауыстыр)",
   transcript: "Мұнда видеоның транскрипті болады. Тексергеннен кейін көрсетіледі.",
-  questions: [
-    {t: 15, type: "mcq", q: "What is the main topic of the talk?", options: ["Climate", "Sleep", "Music"], answer: "B"},
-    {t: 45, type: "tfng", q: "The speaker studied at Oxford.", answer: "NG"},
-    {t: 80, type: "gap", q: "The study lasted ____ weeks.", answer: ["six", "6"]}
+  sections: [
+    {type:"gap", instr:"Complete the notes below.", limit:"ONE WORD AND/OR A NUMBER", heading:"City Sports Centre", questions:[
+      {t:20, h:"Facilities", q:"Swimming pool: ____ metres long", answer:["25","twenty-five"]},
+      {t:35, q:"Gym opens at ____ a.m. on weekdays", answer:["6","six"]},
+      {t:50, h:"Membership", q:"Students need to show their ____", answer:["passport"]}
+    ]},
+    {type:"mcq", instr:"Choose the correct letter, A, B or C.", questions:[
+      {t:70, q:"Why did the speaker join the centre?", options:["To lose weight","To meet people","To train for a race"], answer:"C"}
+    ]},
+    {type:"multi", instr:"Choose TWO letters, A–E.", questions:[
+      {t:95, q:"Which TWO things does the speaker dislike about the centre?", options:["the price","the opening hours","the staff","the changing rooms","the location"], answer:["A","D"]}
+    ]},
+    {type:"match", instr:"What does the speaker say about each class? Choose THREE answers from the box and write the correct letter, A–E.", boxTitle:"Comments", box:["It is too crowded.","It is good for beginners.","It is expensive.","The teacher is excellent.","It starts too early."], itemsTitle:"Classes", questions:[
+      {t:115, q:"Yoga", answer:"B"},
+      {t:130, q:"Boxing", answer:"D"},
+      {t:145, q:"Spinning", answer:"A"}
+    ]}
   ]
 };
-const PROMPT = `Мен IELTS Listening-ке дайындалып жатырмын. Төменде видеоның транскрипті (уақыт белгілерімен) берілген.
-Осыдан IELTS форматында 10 сұрақ жаса: 4 multiple choice (A-C), 3 matching (спикерді немесе пікірді таңдау, options тізімімен), 3 sentence/note completion (көбі 1-2 сөз). IELTS Listening-те True/False/Not Given БОЛМАЙДЫ, оны қолданба.
-Сұрақтар транскрипттегі ретпен жүрсін. "t" мәні — жауап айтылатын жерден 5-10 секунд кейінгі уақыт (секундпен).
-Тек мына JSON форматымен жауап бер, басқа мәтінсіз:
-{"title":"...","transcript":"толық транскрипт","questions":[
- {"t":30,"type":"mcq","q":"...","options":["...","...","..."],"answer":"B"},
- {"t":60,"type":"match","q":"Who says ...?","options":["Speaker 1","Speaker 2","Speaker 3"],"answer":"B"},
- {"t":90,"type":"gap","q":"The lab opened in ____.","answer":["1998"]}
+const PROMPT = `Мен IELTS Listening-ке дайындалып жатырмын (мақсат 7.0). Төменде видеоның транскрипті (уақыт белгілерімен) берілген.
+Осыдан нақты Cambridge IELTS кітабының стилінде 15-20 сұрақ жаса. Сұрақтарды ТОПТАРҒА ("sections") бөл, әр топтың өз нұсқаулығы болсын:
+1) Note/form completion: "type":"gap", "instr":"Complete the notes below.", "limit":"ONE WORD ONLY" немесе "ONE WORD AND/OR A NUMBER", "heading" (нота атауы). Әр жол — нотаның бір жолы, "____" бос орын, қажет болса "h" — ішкі тақырып (мысалы "Benefits", "Practical issues"). Жауап сөзі транскриптте ДӘЛ айтылған сөз болсын, лимиттен аспасын.
+2) Multiple choice: "type":"mcq", "instr":"Choose the correct letter, A, B or C.", әр сұрақта 3 нұсқа. Қате нұсқалар да транскриптте аталсын (алдауыш), бірақ сұраққа жауап бермесін.
+3) Choose TWO: "type":"multi", "instr":"Choose TWO letters, A–E.", 5 нұсқа, answer — екі әріп. Ол екі сұрақ нөмірін алады.
+4) Matching: "type":"match", ортақ қорап "box" (5-8 нұсқа, сұрақтан көп), "boxTitle", "itemsTitle"; әр сұрақ тек тармақтың аты ("q"), answer — бір әріп. Мысалы: пікірлер қорабы + тақырыптар, немесе адамдар + не айтқаны.
+Сұрақтар парафразбен жазылсын (транскрипттегі сөзді сөзбе-сөз қайталама, тек gap жауабы дәл сөз). Барлығы транскрипттегі ретпен жүрсін. "t" — жауап айтылғаннан 5-10 секунд кейінгі уақыт (секундпен). True/False/Not Given ҚОЛДАНБА.
+Тек мына JSON форматымен жауап бер:
+{"title":"...","sections":[
+ {"type":"gap","instr":"Complete the notes below.","limit":"ONE WORD AND/OR A NUMBER","heading":"...","questions":[{"t":40,"h":"...","q":"Area: ____ hectares","answer":["170"]}]},
+ {"type":"mcq","instr":"Choose the correct letter, A, B or C.","questions":[{"t":90,"q":"...","options":["...","...","..."],"answer":"B"}]},
+ {"type":"multi","instr":"Choose TWO letters, A–E.","questions":[{"t":120,"q":"Which TWO ...?","options":["...","...","...","...","..."],"answer":["B","D"]}]},
+ {"type":"match","instr":"What does ... say about each ...? Choose FOUR answers from the box and write the correct letter, A–G.","boxTitle":"Opinions","box":["...","...","...","...","...","...","..."],"itemsTitle":"...","questions":[{"t":150,"q":"...","answer":"C"}]}
 ]}
 Транскрипт:
 `;
 const $ = id => document.getElementById(id);
-let Q = [], data = {}, ctl = null, checked = false, ans = {}, revealed = new Set(), ytReady = null, yt = null, poll = null;
+const L = 'ABCDEFGHIJKL';
+let Q = [], G = [], data = {}, ctl = null, checked = false, ans = {}, revealed = new Set(), ytReady = null, yt = null, poll = null;
 
 function save(){ try{ localStorage.setItem('ielts-json', $('json').value); localStorage.setItem('ielts-url', $('url').value); }catch(e){} }
 function restore(){ let j=null,u=''; try{ j=localStorage.getItem('ielts-json'); u=localStorage.getItem('ielts-url')||''; }catch(e){} $('json').value = j || JSON.stringify(SAMPLE,null,2); $('url').value = u; }
@@ -170,62 +209,132 @@ function setFile(f){
 function drawBar(){
   const bar = $('bar'); bar.querySelectorAll('.tick').forEach(n=>n.remove());
   const d = ctl && ctl.dur && ctl.dur(); if(!d) return;
-  Q.forEach((q,i)=>{ const k=document.createElement('div'); k.className='tick'; k.id='tick'+i; k.style.left=(q.t/d*100)+'%'; k.title='№'+(i+1); bar.appendChild(k); });
+  Q.forEach((q,i)=>{ const k=document.createElement('div'); k.className='tick'; k.id='tick'+i; k.style.left=(q.t/d*100)+'%'; k.title='№'+q._n; bar.appendChild(k); });
   paintTicks();
 }
 function paintTicks(){
   Q.forEach((q,i)=>{ const k=$('tick'+i); if(!k) return; k.className='tick'+(checked?(q._ok?' ok':' bad'):(ans[i]?' on':'')); });
 }
 
+/* Ескі "questions" тізімін IELTS стиліндегі топтарға айналдыру */
+const DEF_INSTR = {gap:'Complete the sentences below.', mcq:'Choose the correct letter, A, B or C.', multi:'Choose TWO letters, A–E.', match:'Choose the correct letter for each question.', tfng:'Choose True, False or Not Given.'};
+function autoSections(qs){
+  const out=[]; qs=[...qs].sort((a,b)=>a.t-b.t);
+  for(const q of qs){
+    const type=q.type||'gap', last=out[out.length-1];
+    const key = type==='match' ? JSON.stringify(q.options||[]) : '';
+    if(last && last.type===type && last._key===key && type!=='multi') last.questions.push(q);
+    else out.push({type, _key:key, questions:[q], ...(type==='match'?{box:q.options||[]}:{}), ...(type==='gap'?{limit:'NO MORE THAN TWO WORDS AND/OR A NUMBER'}:{})});
+  }
+  return out;
+}
+function limitInfo(s){
+  if(!s) return null; s=s.toUpperCase();
+  const map={ONE:1,TWO:2,THREE:3}; const m=s.match(/\b(ONE|TWO|THREE)\s+WORDS?/);
+  return {words: m?map[m[1]]:99, num:/NUMBER/.test(s)};
+}
 function parse(){
   try{
-    data = JSON.parse($('json').value); Q = data.questions || [];
+    data = JSON.parse($('json').value);
+    let secs = Array.isArray(data.sections)&&data.sections.length ? data.sections : autoSections(data.questions||[]);
+    G=[]; Q=[]; let n=1;
+    secs.forEach((s,gi)=>{
+      const g={...s, type:s.type||(s.questions&&s.questions[0]&&s.questions[0].type)||'gap', idx:[], lim:limitInfo(s.limit)};
+      if(g.type==='match' && !g.box){ const o=(s.questions||[]).find(q=>q.options); g.box = o?o.options:(s.letters? L.slice(0,s.letters).split(''):[]); }
+      (s.questions||[]).forEach(q=>{
+        const qq={...q, type:g.type, _g:gi, _n:n}; const pts = g.type==='multi' ? (Array.isArray(q.answer)?q.answer.length:2) : 1;
+        qq._n2 = n+pts-1; n+=pts; g.idx.push(Q.length); Q.push(qq);
+      });
+      g.from=Q[g.idx[0]]?Q[g.idx[0]]._n:0; g.to=g.idx.length?Q[g.idx[g.idx.length-1]]._n2:0;
+      g.t0 = Math.min(...g.idx.map(i=>Q[i].t)); G.push(g);
+    });
     if(!Q.length) throw new Error('Сұрақтар тізімі бос');
-    Q.sort((a,b)=>a.t-b.t); $('err').textContent=''; save(); return true;
+    $('err').textContent=''; save(); return true;
   }catch(e){ $('err').textContent = 'JSON қатесі: '+e.message; return false; }
 }
+
+function seekBtn(i){ return `<button class="ghost mini seek" data-seek="${i}" type="button" title="Осы жерді тыңдау">▶ ${fmt(Q[i].t)}</button>`; }
+function nums(q){ return q._n===q._n2 ? q._n : q._n+' and '+q._n2; }
+function boldInstr(s){ return esc(s).replace(/\b(ONE|TWO|THREE|SIX|FOUR|FIVE)\b/g,'<b>$1</b>'); }
 
 function render(){
   checked=false; ans={}; revealed=new Set(); $('result').hidden=true;
   const box = $('qs'); box.innerHTML='';
-  Q.forEach((q,i)=>{
-    const d=document.createElement('div'); d.className='q'; d.id='q'+i;
+  G.forEach((g,gi)=>{
+    const sec=document.createElement('div'); sec.className='grp'; sec.id='g'+gi;
+    const range = g.from===g.to ? `Question ${g.from}` : (g.type==='multi' ? `Questions ${g.from} and ${g.to}` : `Questions ${g.from}–${g.to}`);
+    let h = `<div class="gh">${range}</div>`;
+    if(g.part) h = `<div class="part">${esc(g.part)}</div>`+h;
+    h += `<p class="gi">${boldInstr(g.instr||DEF_INSTR[g.type]||'')}</p>`;
+    if(g.limit) h += `<p class="gi">Write <b>${esc(g.limit.toUpperCase())}</b> for each answer.</p>`;
+    if(g.image) h += `<img class="map" src="${esc(g.image)}" alt="${esc(g.heading||'Карта')}">`;
     let body='';
-    if(q.type==='mcq') body = q.options.map((o,j)=>`<label class="opt"><input type="radio" name="r${i}" value="${'ABCDEFG'[j]}"><span><b>${'ABCDEFG'[j]}</b> ${esc(o)}</span></label>`).join('');
-    else if(q.type==='tfng') body = ['True','False','NG'].map(v=>`<label class="opt"><input type="radio" name="r${i}" value="${v}"><span>${v==='NG'?'Not Given':v}</span></label>`).join('');
-    else if(q.type==='match') body = `<select name="r${i}" aria-label="Жауап ${i+1}"><option value="">—</option>${q.options.map((o,j)=>`<option value="${'ABCDEFG'[j]}">${'ABCDEFG'[j]} — ${esc(o)}</option>`).join('')}</select>`;
-    else body = `<input type="text" name="r${i}" autocomplete="off" aria-label="Жауап ${i+1}">`;
-    d.innerHTML = `<div class="qh"><span class="qn">${i+1}</span><button class="ghost mini" data-seek="${i}" type="button">Тыңдау ${fmt(q.t)}</button></div><p class="qt">${esc(q.q)}</p>${body}<div class="fb"></div>`;
-    box.appendChild(d);
+    if(g.type==='gap'){
+      body = `<div class="notes">${g.heading?`<div class="nt">${esc(g.heading)}</div>`:''}` + g.idx.map(i=>{
+        const q=Q[i]; const inp=`<span class="gapw"><b>${q._n}</b> <input type="text" name="r${i}" autocomplete="off" aria-label="Жауап ${q._n}"></span>`;
+        const txt = q.q.includes('____') ? q.q.split('____').map(esc).join(inp) : esc(q.q)+' '+inp;
+        return `${q.h?`<div class="nh">${esc(q.h)}</div>`:''}<div class="nl" id="q${i}">${txt} ${seekBtn(i)}<div class="fb"></div></div>`;
+      }).join('') + '</div>';
+    } else if(g.type==='match'){
+      body = `<div class="mbox">${g.boxTitle?`<div class="nt">${esc(g.boxTitle)}</div>`:''}${g.box.map((o,j)=>`<div class="mrow"><b>${L[j]}</b><span>${esc(o)}</span></div>`).join('')}</div>`;
+      body += (g.itemsTitle?`<div class="nh">${esc(g.itemsTitle)}</div>`:'') + g.idx.map(i=>{ const q=Q[i];
+        return `<div class="nl mi" id="q${i}"><span><b>${q._n}</b> ${esc(q.q)}</span><span class="row"><select name="r${i}" aria-label="Жауап ${q._n}"><option value="">—</option>${g.box.map((o,j)=>`<option value="${L[j]}">${L[j]}</option>`).join('')}</select>${seekBtn(i)}</span><div class="fb"></div></div>`; }).join('');
+    } else {
+      body = g.idx.map(i=>{ const q=Q[i]; let b='';
+        if(q.type==='mcq') b = q.options.map((o,j)=>`<label class="opt"><input type="radio" name="r${i}" value="${L[j]}"><span><b>${L[j]}</b>&nbsp; ${esc(o)}</span></label>`).join('');
+        else if(q.type==='tfng') b = ['True','False','NG'].map(v=>`<label class="opt"><input type="radio" name="r${i}" value="${v}"><span>${v==='NG'?'Not Given':v}</span></label>`).join('');
+        else if(q.type==='multi') b = q.options.map((o,j)=>`<label class="opt"><input type="checkbox" name="r${i}" value="${L[j]}"><span><b>${L[j]}</b>&nbsp; ${esc(o)}</span></label>`).join('');
+        return `<div class="q" id="q${i}"><div class="qh"><p class="qt"><b class="qn">${nums(q)}</b>&nbsp; ${esc(q.q)}</p>${seekBtn(i)}</div>${b}<div class="fb"></div></div>`; }).join('');
+    }
+    sec.innerHTML = h+body; box.appendChild(sec);
   });
-  box.oninput = e=>{ const m=e.target.name&&e.target.name.match(/^r(\d+)$/); if(m){ ans[m[1]] = e.target.value.trim(); paintTicks(); } };
+  box.oninput = e=>{ const m=e.target.name&&e.target.name.match(/^r(\d+)$/); if(!m) return; const i=m[1];
+    if(e.target.type==='checkbox'){ if(box.querySelectorAll('input[name=r'+i+']:checked').length>2) e.target.checked=false; const c=[...box.querySelectorAll('input[name=r'+i+']:checked')].map(x=>x.value); ans[i]=c.length?c:''; }
+    else ans[i] = e.target.value.trim();
+    paintTicks(); };
   box.onclick = e=>{ const b=e.target.closest('[data-seek]'); if(b&&ctl) ctl.seek(Q[b.dataset.seek].t-12-(+$('off').value||0)); };
+  box.classList.toggle('exam', !checked);
   $('actions').hidden=false; applyTimed(true); drawBar();
 }
 
+/* Нақты емтихандағыдай: әр топ өз бөлігі басталмай тұрып толық ашылады (оқуға уақыт) */
 function applyTimed(first){
   const timed = $('timed').checked, off=+$('off').value||0, early=+$('early').value||0, cur = ctl?ctl.time()+off:0;
-  Q.forEach((q,i)=>{
-    const el=$('q'+i); const show = !timed || checked || revealed.has(i) || cur>=q.t-early;
+  G.forEach((g,gi)=>{
+    const el=$('g'+gi); if(!el) return;
+    const show = !timed || checked || revealed.has(gi) || cur>=g.t0-early;
     el.classList.toggle('locked', !show);
-    if(show && !revealed.has(i)){ revealed.add(i); if(!first && timed && !checked && $('autopause').checked && ctl) ctl.pause(); }
+    if(show && !revealed.has(gi)){ revealed.add(gi); if(!first && timed && !checked && $('autopause').checked && ctl) ctl.pause(); }
   });
 }
 
-function norm(s){ return String(s||'').toLowerCase().replace(/[.,!?;:"']/g,'').replace(/\s+/g,' ').trim(); }
+function norm(s){ return String(s||'').toLowerCase().replace(/[.,!?;:"'’£$%]/g,'').replace(/\s+/g,' ').trim(); }
+function wordCount(s){ const w=norm(s).split(' ').filter(Boolean); return {words:w.filter(x=>!/^\d[\d,./-]*$/.test(x)).length, nums:w.filter(x=>/^\d/.test(x)).length}; }
+/* Listening raw score → band (Cambridge шкаласы, шамамен) */
+function band(raw){ const t=[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[0,0]]; for(const [r,b] of t) if(raw>=r) return b; return 0; }
+
 function check(){
-  checked=true; let ok=0;
+  checked=true; let ok=0, tot=0; const byType={};
   Q.forEach((q,i)=>{
-    const given = ans[i]||''; const key = Array.isArray(q.answer)?q.answer:[q.answer];
-    q._ok = key.some(k=>norm(k)===norm(given));
-    if(q._ok) ok++;
-    const el=$('q'+i); el.classList.remove('locked'); el.classList.add(q._ok?'ok':'bad');
-    const shown = key.join(' / ');
-    el.querySelector('.fb').innerHTML = q._ok ? '<b>Дұрыс</b>' : `<b class="w">Қате.</b> Дұрыс жауап: <b>${esc(shown)}</b>. Сенің жауабың: ${esc(given||'—')}. Тыңдау батырмасын басып, сол жерді қайта тыңда.`;
+    const g=G[q._g]; const key = Array.isArray(q.answer)?q.answer:[q.answer]; let given, pts, note='';
+    if(q.type==='multi'){ given=Array.isArray(ans[i])?ans[i]:[]; pts=given.filter(x=>key.includes(x)).length; q._ok=pts===key.length; tot+=key.length; }
+    else {
+      given=ans[i]||''; q._ok=key.some(k=>norm(k)===norm(given));
+      if(q._ok && q.type==='gap' && g.lim){ const c=wordCount(given); if(c.words>g.lim.words || (!g.lim.num && c.nums && c.words) ){ q._ok=false; note=' Сөз лимитінен асып кеттің, емтиханда бұл қате саналады.'; } }
+      pts=q._ok?1:0; tot+=1;
+    }
+    ok+=pts; const ty=q.type; byType[ty]=byType[ty]||[0,0]; byType[ty][0]+=pts; byType[ty][1]+=q.type==='multi'?key.length:1;
+    const el=$('q'+i); el.classList.add(q._ok?'ok':'bad');
+    const shown = q.type==='multi'?key.join(', '):key.join(' / ');
+    el.querySelector('.fb').innerHTML = q._ok ? '<b>Дұрыс</b>' : `<b class="w">Қате.</b> Дұрыс жауап: <b>${esc(shown)}</b>. Сенің жауабың: ${esc((Array.isArray(given)?given.join(', '):given)||'—')}.${note} ▶ батырмасымен сол жерді қайта тыңда.`;
   });
-  const n=Q.length, pct=Math.round(ok/n*100);
+  G.forEach((g,gi)=>$('g'+gi).classList.remove('locked'));
+  const pct=Math.round(ok/tot*100), est=band(Math.round(ok/tot*40));
+  const names={gap:'Completion',mcq:'Multiple choice',multi:'Choose TWO',match:'Matching',tfng:'TFNG'};
   const r=$('result'); r.hidden=false;
-  r.innerHTML = `<div class="score">${ok} / ${n}</div><div class="band">${pct}% дұрыс. Қателерді жоғарыдан қара да, әр қате жерді қайта тыңда.</div>` + (data.transcript?`<details><summary>Транскриптті көру</summary><div class="tr">${esc(data.transcript)}</div></details>`:'');
+  r.innerHTML = `<div class="score">${ok} / ${tot}</div><div class="band">${pct}% дұрыс. 40 сұрақтық шкалаға шаққанда шамамен <b>band ${est}</b> (7.0 үшін 40-тан 30 керек).</div>`
+    + `<div class="hint" style="margin-top:6px">${Object.entries(byType).map(([k,v])=>`${names[k]||k}: ${v[0]}/${v[1]}`).join(' · ')}</div>`
+    + (data.transcript?`<details><summary>Транскриптті көру</summary><div class="tr">${esc(data.transcript)}</div></details>`:'');
   paintTicks(); r.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
